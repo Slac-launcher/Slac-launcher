@@ -3,5 +3,8 @@
         <file>logo.png</file>
         <file>stas1.png</file>
         <file>stas2.png</file>
+        <file>modrinth.png</file>
+        <file>curseforge.png</file>
+        <file>downloads.png</file>
     </qresource>
 </RCC>

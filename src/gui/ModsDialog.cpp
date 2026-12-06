@@ -30,6 +30,17 @@
 namespace {
 QColor sourceColor(ModSource s) { return s == ModSource::CurseForge ? QColor("#f16436") : QColor("#1bd96a"); }
 
+QPixmap downloadsIcon(int size, qreal dpr) {
+    const int px = qRound(size * dpr);
+    QPixmap pix = QPixmap(":/downloads.png").scaled(px, px, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QPainter p(&pix);
+    p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    p.fillRect(pix.rect(), QColor("#8a93a8"));
+    p.end();
+    pix.setDevicePixelRatio(dpr);
+    return pix;
+}
+
 QString cleanHtml(QString html) {
     html.remove(QRegularExpression(R"(<iframe[^>]*>.*?</iframe>)",
                                    QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption));
@@ -74,13 +85,14 @@ ModsDialog::ModsDialog(Launcher& launcher, const Instance& instance, ContentType
 
     auto* row = new QHBoxLayout;
     row->setSpacing(8);
-    mrBtn_ = new QPushButton("Modrinth");
-    cfBtn_ = new QPushButton("CurseForge");
+    mrBtn_ = new QPushButton(QIcon(":/modrinth.png"), "Modrinth");
+    cfBtn_ = new QPushButton(QIcon(":/curseforge.png"), "CurseForge");
     auto* group = new QButtonGroup(this);
     for (auto* b : {mrBtn_, cfBtn_}) {
         b->setCheckable(true);
         b->setProperty("variant", "tab");
-        b->setMinimumWidth(110);
+        b->setMinimumWidth(130);
+        b->setIconSize(QSize(18, 18));
         group->addButton(b);
         row->addWidget(b);
     }
@@ -374,7 +386,14 @@ void ModsDialog::rebuildList() {
         v->addLayout(titleRow);
         v->addWidget(desc);
         h->addLayout(v, 1);
-        h->addWidget(makeLabel(shortNumber(p.downloads) + QStringLiteral(" ⬇"), "small"));
+        auto* dl = new QHBoxLayout;
+        dl->setSpacing(5);
+        dl->addWidget(makeLabel(shortNumber(p.downloads), "small"));
+        auto* dlIcon = new QLabel;
+        dlIcon->setPixmap(downloadsIcon(14, devicePixelRatioF()));
+        dlIcon->setToolTip(T("Загрузки"));
+        dl->addWidget(dlIcon);
+        h->addLayout(dl);
         list_->setItemWidget(item, w);
     }
     list_->blockSignals(false);
