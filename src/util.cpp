@@ -299,7 +299,7 @@ int runProcess(const std::vector<std::string>& args, const fs::path& cwd, const 
         si.hStdInput = nullptr;
     }
     std::string wd = cwd.string();
-    if (!CreateProcessA(nullptr, buf.data(), nullptr, nullptr, TRUE, capture ? CREATE_NO_WINDOW : 0, nullptr,
+    if (!CreateProcessA(nullptr, buf.data(), nullptr, nullptr, TRUE, (capture ? CREATE_NO_WINDOW : 0) | NORMAL_PRIORITY_CLASS, nullptr,
                         wd.c_str(), &si, &pi)) {
         const DWORD e = GetLastError();
         if (capture) {

@@ -244,6 +244,7 @@ Launcher::Launcher(fs::path r) : root(fs::absolute(std::move(r))) {
     cfg.language = j.value("language", cfg.language);
     setLanguage(cfg.language.empty() ? systemLanguage() : cfg.language);
     cfg.memoryMb = j.value("memoryMb", cfg.memoryMb);
+    cfg.lightTheme = j.value("theme", std::string("dark")) == "light";
     saveConfig();
     accounts.load(root / "accounts.json");
 }
@@ -253,7 +254,8 @@ void Launcher::saveConfig() {
                                       {"msClientId", cfg.msClientId},
                                       {"curseforgeKey", cfg.curseforgeKey},
                                       {"language", cfg.language},
-                                      {"memoryMb", cfg.memoryMb} });
+                                      {"memoryMb", cfg.memoryMb},
+                                      {"theme", cfg.lightTheme ? "light" : "dark"} });
 }
 
 void Launcher::ensureFile(const std::string& url, const fs::path& dst, const std::string& sha1,

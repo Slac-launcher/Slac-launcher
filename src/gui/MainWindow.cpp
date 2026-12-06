@@ -28,6 +28,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <memory>
+#include <mutex>
 
 #include "AccountsDialog.h"
 #include "Async.h"
@@ -39,6 +40,7 @@
 #include "InstanceDialog.h"
 #include "mods.hpp"
 #include "SettingsDialog.h"
+#include "ThemeToggle.h"
 #include "UpdateDialog.h"
 #include "ExportDialog.h"
 #include "updater.hpp"
@@ -176,10 +178,42 @@ MainWindow::MainWindow(Launcher& launcher, QWidget* parent) : QMainWindow(parent
             Qt::QueuedConnection);
         };
 
-    L.onGameOutput = [self](const std::string& inst, const std::string& line) {
-        const QString i = qs(inst), l = qs(line);
+    struct OutputBuffer {
+        std::mutex m;
+        QString inst;
+        QStringList lines;
+        bool scheduled = false;
+    };
+    auto out = std::make_shared<OutputBuffer>();
+    L.onGameOutput = [out](const std::string& inst, const std::string& line) {
+        std::lock_guard<std::mutex> lk(out->m);
+        const QString i = qs(inst);
+        if (!out->lines.isEmpty() && out->inst != i) {
+            QMetaObject::invokeMethod(
+                QCoreApplication::instance(), [i = out->inst, l = out->lines]() { GameLog::instance().append(i, l); },
+                Qt::QueuedConnection);
+            out->lines.clear();
+        }
+        out->inst = i;
+        out->lines << qs(line);
+        if (out->scheduled) return;
+        out->scheduled = true;
         QMetaObject::invokeMethod(
-            QCoreApplication::instance(), [i, l]() { GameLog::instance().append(i, l); }, Qt::QueuedConnection);
+            QCoreApplication::instance(),
+            [out]() {
+                QTimer::singleShot(150, QCoreApplication::instance(), [out]() {
+                    QString inst;
+                    QStringList lines;
+                    {
+                        std::lock_guard<std::mutex> lk(out->m);
+                        inst = out->inst;
+                        lines.swap(out->lines);
+                        out->scheduled = false;
+                    }
+                    GameLog::instance().append(inst, lines);
+                });
+            },
+            Qt::QueuedConnection);
     };
     connect(&GameLog::instance(), &GameLog::stopRequested, this, [this](const QString& inst) {
         if (inst == runningName_) stopGame();
@@ -222,6 +256,21 @@ void MainWindow::buildUi() {
     accountBtn->setIconSize(QSize(30, 30));
     accountBtn->setMinimumHeight(44);
     accountBtn->setCursor(Qt::PointingHandCursor);
+    auto* themeBtn = new ThemeToggle;
+    themeBtn->setToolTip(g_lightTheme ? T("Тёмная тема") : T("Светлая тема"));
+    connect(themeBtn, &QAbstractButton::clicked, this, [this, themeBtn] {
+        if (themeTransitionRunning()) return;
+        switchThemeAnimated(themeBtn->mapToGlobal(themeBtn->rect().center()), themeBtn, [this, themeBtn] {
+            themeBtn->animateTo(g_lightTheme);
+            themeBtn->setToolTip(g_lightTheme ? T("Тёмная тема") : T("Светлая тема"));
+            L.cfg.lightTheme = g_lightTheme;
+            try {
+                L.saveConfig();
+            } catch (...) {
+            }
+        });
+    });
+    top->addWidget(themeBtn);
     top->addWidget(updateBtn);
     top->addWidget(settingsBtn);
     top->addWidget(accountBtn);

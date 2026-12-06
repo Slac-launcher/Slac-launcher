@@ -16,12 +16,15 @@ public:
     QStringList lines(const QString& inst) const { return lines_.value(inst); }
     bool isRunning(const QString& inst) const { return running_.contains(inst); }
     bool hasSession(const QString& inst) const { return lines_.contains(inst); }
+    bool anyRunning() const { return !running_.isEmpty(); }
 
-    void append(const QString& inst, const QString& line) {
+    void append(const QString& inst, const QString& line) { append(inst, QStringList{line}); }
+    void append(const QString& inst, const QStringList& batch) {
+        if (batch.isEmpty()) return;
         QStringList& l = lines_[inst];
-        l << line;
+        l << batch;
         if (l.size() > kMaxLines) l.erase(l.begin(), l.begin() + (l.size() - kMaxLines));
-        emit lineAdded(inst, line);
+        emit linesAdded(inst, batch);
     }
     void clear(const QString& inst) {
         lines_[inst].clear();
@@ -35,7 +38,7 @@ public:
     void requestStop(const QString& inst) { emit stopRequested(inst); }
 
 signals:
-    void lineAdded(const QString& inst, const QString& line);
+    void linesAdded(const QString& inst, const QStringList& lines);
     void cleared(const QString& inst);
     void runningChanged(const QString& inst, bool running);
     void stopRequested(const QString& inst);

@@ -523,12 +523,12 @@ void CreateInstanceDialog::readImportFile() {
         QString text = fmt + QStringLiteral("  •  Minecraft ") + qs(info.mcVersion) + QStringLiteral("  •  ") + loaderName(info.loader);
         if (!info.loaderVersion.empty()) text += " " + qs(info.loaderVersion);
         if (!info.version.empty()) text += QStringLiteral("  •  ") + T("версия ") + qs(info.version);
-        importInfo_->setStyleSheet("");
+        setThemedStyle(importInfo_, "");
         importInfo_->setText(text);
         if (!importNameEdited_ || importName_->text().trimmed().isEmpty())
             importName_->setText(info.name.empty() ? QFileInfo(path).completeBaseName() : qs(info.name));
     } catch (const std::exception& e) {
-        importInfo_->setStyleSheet("color: #ff6b70;");
+        setThemedStyle(importInfo_, "color: #ff6b70;");
         importInfo_->setText(qs(e.what()));
     }
 }

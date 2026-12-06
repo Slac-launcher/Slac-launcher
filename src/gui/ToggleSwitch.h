@@ -2,6 +2,7 @@
 #include <QAbstractButton>
 #include <QPainter>
 #include <QVariantAnimation>
+#include "Theme.h"
 
 class ToggleSwitch : public QAbstractButton {
 public:
@@ -39,7 +40,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         const QRectF r = QRectF(rect()).adjusted(1, 1, -1, -1);
-        const QColor off(58, 63, 82), on(91, 110, 255);
+        const QColor off = g_lightTheme ? QColor(196, 201, 216) : QColor(58, 63, 82), on(124, 92, 255);
         auto mix = [](const QColor& a, const QColor& b, double t) {
             return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
                                     a.blueF() + (b.blueF() - a.blueF()) * t);

@@ -275,7 +275,7 @@ void AccountsDialog::addEly() {
         passwordLink = new QPushButton(T("Войти логином и паролем"));
         passwordLink->setFlat(true);
         passwordLink->setCursor(Qt::PointingHandCursor);
-        passwordLink->setStyleSheet("QPushButton { border: none; background: transparent; color: #8b9bff; text-align: left; padding: 2px 0; }");
+        setThemedStyle(passwordLink, "QPushButton { border: none; background: transparent; color: #8b9bff; text-align: left; padding: 2px 0; }");
         sd.body->addWidget(browserBtn);
         sd.body->addWidget(webStatus);
         sd.body->addWidget(passwordLink);

@@ -35,7 +35,7 @@ public:
         header_ = new QPushButton;
         header_->setCursor(Qt::PointingHandCursor);
         header_->setMinimumHeight(46);
-        header_->setStyleSheet("QPushButton { background: transparent; border: none; border-radius: 10px; text-align: left; }"
+        setThemedStyle(header_, "QPushButton { background: transparent; border: none; border-radius: 10px; text-align: left; }"
                                "QPushButton:hover { background: #20253a; }");
         auto* h = new QHBoxLayout(header_);
         h->setContentsMargins(14, 6, 14, 6);
@@ -46,7 +46,7 @@ public:
         name->setFont(bf);
         auto* folder = makeLabel(slash >= 0 ? rel.left(slash + 1) : QString(), "small");
         arrow_ = new QLabel(QStringLiteral("▼"));
-        arrow_->setStyleSheet("color: #8b9bff;");
+        setThemedStyle(arrow_, "color: #8b9bff;");
         for (QWidget* w : {static_cast<QWidget*>(name), static_cast<QWidget*>(folder), static_cast<QWidget*>(arrow_)})
             w->setAttribute(Qt::WA_TransparentForMouseEvents);
         h->addWidget(name);
@@ -105,7 +105,7 @@ private:
                 lastSection = e.section;
                 if (!e.section.empty()) {
                     auto* s = makeLabel(qs(e.section).toUpper(), "small");
-                    s->setStyleSheet("color: #7d879c; font-weight: 600; padding-top: 8px;");
+                    setThemedStyle(s, "color: #7d879c; font-weight: 600; padding-top: 8px;");
                     bodyLayout_->addWidget(s);
                 }
                 auto sc = file_->sectionComments.find(e.section);
@@ -125,7 +125,7 @@ private:
         l->setTextFormat(Qt::PlainText);
         l->setTextInteractionFlags(Qt::TextSelectableByMouse);
         if (full.size() > 700) l->setToolTip(full);
-        l->setStyleSheet(fileHeader ? "color: #aab4cb; background: #1f2433; border-radius: 8px; padding: 8px 10px;"
+        setThemedStyle(l, fileHeader ? "color: #aab4cb; background: #1f2433; border-radius: 8px; padding: 8px 10px;"
                                     : "color: #8a93a8;");
         return l;
     }

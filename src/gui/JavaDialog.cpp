@@ -163,7 +163,7 @@ void JavaDialog::render() {
         h->addLayout(v, 1);
         if (recommended_ > 0 && rt.major == recommended_) {
             auto* rec = makeLabel(T("нужна этой сборке"), "small");
-            rec->setStyleSheet("color: #8b9bff;");
+            setThemedStyle(rec, "color: #8b9bff;");
             h->addWidget(rec);
         }
         QString state = rt.installed ? (rt.installedVersion != rt.version && !rt.installedVersion.empty()

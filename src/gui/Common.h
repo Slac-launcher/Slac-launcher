@@ -9,6 +9,7 @@
 #include <string>
 #include "accounts.hpp"
 #include "util.hpp"
+#include "Theme.h"
 
 inline QString T(const char* ru) { return QString::fromUtf8(tl(ru)); }
 

@@ -15,6 +15,8 @@
 #include "MainWindow.h"
 #include "QtTranslation.h"
 #include "Theme.h"
+#include "GameLog.h"
+#include "LowPower.h"
 #include "launcher.hpp"
 #include "translations.hpp"
 #include "updater.hpp"
@@ -54,12 +56,21 @@ int main(int argc, char** argv) {
         httpInit();
         const fs::path root = dataRoot();
         Launcher launcher(root);
+        if (launcher.cfg.lightTheme) {
+            g_lightTheme = true;
+            applyTheme();
+        }
 
         const fs::path trDir = root / "translations";
         applyCachedTranslation(trDir);
         applyQtTranslation(qs(currentLanguage()));
         MainWindow window(launcher);
         window.show();
+        auto updatePower = [] {
+            setLauncherLowPower(GameLog::instance().anyRunning() && QGuiApplication::applicationState() != Qt::ApplicationActive);
+        };
+        QObject::connect(&GameLog::instance(), &GameLog::runningChanged, &app, updatePower);
+        QObject::connect(&app, &QGuiApplication::applicationStateChanged, &app, updatePower);
         for (const QString& arg : QCoreApplication::arguments().mid(1))
             if (arg.endsWith(".mrpack", Qt::CaseInsensitive) || arg.endsWith(".zip", Qt::CaseInsensitive) ||
                 arg.endsWith(".slacpack", Qt::CaseInsensitive)) {

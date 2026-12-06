@@ -8,6 +8,10 @@
 #include <QGuiApplication>
 #include <QPlainTextEdit>
 #include <QScrollBar>
+#include <QShowEvent>
+#include <QTextCharFormat>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QDesktopServices>
 #include <QDir>
 #include <QHBoxLayout>
@@ -380,7 +384,7 @@ private:
             QFont bf = t->font();
             bf.setBold(true);
             t->setFont(bf);
-            if (!it.enabled) t->setStyleSheet("color: #6b7280;");
+            if (!it.enabled) setThemedStyle(t, "color: #6b7280;");
             QStringList sub;
             if (!it.version.empty()) sub << qs(it.version);
             if (it.known) sub << modSourceName(it.source);
@@ -393,7 +397,7 @@ private:
 
             if (it.hasUpdate()) {
                 auto* up = makeLabel(QStringLiteral("⬆ ") + qs(it.newVersion), "small");
-                up->setStyleSheet("color: #8b9bff;");
+                setThemedStyle(up, "color: #8b9bff;");
                 up->setMaximumWidth(220);
                 h->addWidget(up);
             }
@@ -698,11 +702,23 @@ public:
         root->addWidget(hint);
 
         auto& log = GameLog::instance();
-        connect(&log, &GameLog::lineAdded, this, [this](const QString& inst, const QString& line) {
-            if (loaded_ && inst == name()) addLine(line);
+        connect(&log, &GameLog::linesAdded, this, [this](const QString& inst, const QStringList& lines) {
+            if (!loaded_ || inst != name()) return;
+            if (shownToUser()) {
+                addLines(lines);
+                return;
+            }
+            pending_ << lines;
+            if (pending_.size() > 20000) {
+                pending_.clear();
+                needsReload_ = true;
+            }
         });
         connect(&log, &GameLog::cleared, this, [this](const QString& inst) {
-            if (inst == name()) view_->clear();
+            if (inst != name()) return;
+            view_->clear();
+            pending_.clear();
+            needsReload_ = false;
         });
         connect(&log, &GameLog::runningChanged, this, [this](const QString& inst, bool) {
             if (inst == name()) updateState();
@@ -736,10 +752,22 @@ public:
             } catch (...) {
             }
         }
-        for (auto& l : lines) addLine(l, false);
+        addLines(lines);
         view_->setUpdatesEnabled(true);
         scrollDown();
         updateState();
+        window()->installEventFilter(this);
+    }
+
+protected:
+    void showEvent(QShowEvent* e) override {
+        QWidget::showEvent(e);
+        flushPending();
+    }
+    bool eventFilter(QObject* obj, QEvent* e) override {
+        if (obj == window() && (e->type() == QEvent::WindowStateChange || e->type() == QEvent::Show))
+            QMetaObject::invokeMethod(this, [this] { flushPending(); }, Qt::QueuedConnection);
+        return QWidget::eventFilter(obj, e);
     }
 
 private:
@@ -748,7 +776,7 @@ private:
     void updateState() {
         const bool run = GameLog::instance().isRunning(name());
         state_->setText(run ? T("● Игра запущена") : T("Игра не запущена"));
-        state_->setStyleSheet(run ? "color: #22c55e;" : "");
+        setThemedStyle(state_, run ? "color: #22c55e;" : "");
         stopBtn_->setEnabled(run);
     }
 
@@ -761,10 +789,37 @@ private:
         return "#cfd6e6";
     }
 
-    void addLine(const QString& line, bool scroll = true) {
-        view_->appendHtml(QString("<span style=\"white-space:pre-wrap; color:%1\">%2</span>")
-                              .arg(colorFor(line), line.toHtmlEscaped()));
-        if (scroll) scrollDown();
+    bool shownToUser() const { return isVisible() && !window()->isMinimized(); }
+
+    void flushPending() {
+        if (!loaded_ || !shownToUser()) return;
+        if (needsReload_) {
+            needsReload_ = false;
+            pending_.clear();
+            view_->clear();
+            addLines(GameLog::instance().lines(name()));
+            return;
+        }
+        if (pending_.isEmpty()) return;
+        const QStringList lines = std::move(pending_);
+        pending_.clear();
+        addLines(lines);
+    }
+
+    void addLines(const QStringList& lines) {
+        if (lines.isEmpty()) return;
+        const int skip = qMax<qsizetype>(0, lines.size() - view_->maximumBlockCount());
+        QTextCursor c(view_->document());
+        c.movePosition(QTextCursor::End);
+        c.beginEditBlock();
+        QTextCharFormat fmt;
+        for (qsizetype i = skip; i < lines.size(); i++) {
+            if (!view_->document()->isEmpty()) c.insertBlock();
+            fmt.setForeground(QColor(colorFor(lines[i])));
+            c.insertText(lines[i], fmt);
+        }
+        c.endEditBlock();
+        scrollDown();
     }
 
     void scrollDown() {
@@ -828,6 +883,8 @@ private:
     QCheckBox* autoScroll_ = nullptr;
     QPushButton* stopBtn_ = nullptr;
     QPushButton* shareBtn_ = nullptr;
+    QStringList pending_;
+    bool needsReload_ = false;
     QPlainTextEdit* view_ = nullptr;
 };
 

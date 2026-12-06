@@ -29,6 +29,7 @@ struct Config {
     std::string curseforgeKey;
     std::string language;
     int memoryMb = 4096;
+    bool lightTheme = false;
 };
 
 struct JavaRuntime {

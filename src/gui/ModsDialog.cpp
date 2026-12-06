@@ -366,7 +366,7 @@ void ModsDialog::rebuildList() {
         titleRow->addWidget(title, 1);
         if (installedKeys_.count(p.key())) {
             auto* chip = makeLabel(T("✓ установлен"), "small");
-            chip->setStyleSheet("color: #22c55e;");
+            setThemedStyle(chip, "color: #22c55e;");
             titleRow->addWidget(chip);
         }
         auto* desc = new ElidedLabel(qs(p.description));
