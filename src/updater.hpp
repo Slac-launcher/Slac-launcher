@@ -2,7 +2,7 @@
 #include <string>
 #include "util.hpp"
 
-#define SLAC_VERSION "1.5.0"
+#define SLAC_VERSION "1.6.0"
 
 #define SLAC_GITHUB_REPO "https://github.com/Slac-launcher/Slac-launcher"
 
