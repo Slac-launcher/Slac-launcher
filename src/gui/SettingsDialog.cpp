@@ -1,5 +1,6 @@
 #include "SettingsDialog.h"
 
+#include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QListWidget>
@@ -18,6 +19,7 @@
 #include "translations.hpp"
 #include "mods.hpp"
 #include "Async.h"
+#include "discord.hpp"
 
 QString SettingsDialog::languageName(const QString& code) const {
     for (const auto& l : availableLanguages(L.root / "translations"))
@@ -155,6 +157,14 @@ SettingsDialog::SettingsDialog(Launcher& launcher, QWidget* parent) : QDialog(pa
     });
     root->addSpacing(8);
 
+    discord_ = new QCheckBox(T("Показывать в Discord, во что вы играете"));
+    discord_->setChecked(L.cfg.discordRpc);
+    root->addWidget(discord_);
+    auto* discordHint = makeLabel(T("Друзья в Discord увидят «В лаунчере» или версию Minecraft и сборку, в которую вы играете, и сколько времени идёт игра."), "small");
+    discordHint->setWordWrap(true);
+    root->addWidget(discordHint);
+    root->addSpacing(8);
+
     root->addWidget(makeLabel(T("Папка данных: ") + qpath(L.root), "small"));
     root->addSpacing(10);
 
@@ -182,6 +192,8 @@ void SettingsDialog::save() {
     L.cfg.memoryMb = memory_->value();
     L.cfg.msClientId = ss(clientId_->text().trimmed());
     L.cfg.curseforgeKey = ss(cfKey_->text().trimmed());
+    L.cfg.discordRpc = discord_->isChecked();
+    DiscordPresence::instance().setEnabled(L.cfg.discordRpc);
     const std::string lang = ss(lang_);
     languageChanged_ = lang != currentLanguage();
     L.cfg.language = lang;

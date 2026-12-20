@@ -31,6 +31,7 @@ add_library(slac_core STATIC
     src/modpack.cpp
     src/nbt.cpp
     src/worlds.cpp
+    src/discord.cpp
 )
 target_include_directories(slac_core PUBLIC src)
 target_link_libraries(slac_core PUBLIC

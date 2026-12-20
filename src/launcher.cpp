@@ -245,6 +245,7 @@ Launcher::Launcher(fs::path r) : root(fs::absolute(std::move(r))) {
     setLanguage(cfg.language.empty() ? systemLanguage() : cfg.language);
     cfg.memoryMb = j.value("memoryMb", cfg.memoryMb);
     cfg.lightTheme = j.value("theme", std::string("dark")) == "light";
+    cfg.discordRpc = j.value("discordRpc", cfg.discordRpc);
     saveConfig();
     accounts.load(root / "accounts.json");
 }
@@ -255,7 +256,8 @@ void Launcher::saveConfig() {
                                       {"curseforgeKey", cfg.curseforgeKey},
                                       {"language", cfg.language},
                                       {"memoryMb", cfg.memoryMb},
-                                      {"theme", cfg.lightTheme ? "light" : "dark"} });
+                                      {"theme", cfg.lightTheme ? "light" : "dark"},
+                                      {"discordRpc", cfg.discordRpc} });
 }
 
 void Launcher::ensureFile(const std::string& url, const fs::path& dst, const std::string& sha1,

@@ -30,6 +30,7 @@ struct Config {
     std::string language;
     int memoryMb = 4096;
     bool lightTheme = false;
+    bool discordRpc = true;
 };
 
 struct JavaRuntime {

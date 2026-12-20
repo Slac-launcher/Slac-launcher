@@ -3,6 +3,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QElapsedTimer>
@@ -37,6 +38,7 @@
 #include "ProgressDialog.h"
 #include "Skins.h"
 #include "GameLog.h"
+#include "discord.hpp"
 #include "InstanceDialog.h"
 #include "mods.hpp"
 #include "SettingsDialog.h"
@@ -215,6 +217,10 @@ MainWindow::MainWindow(Launcher& launcher, QWidget* parent) : QMainWindow(parent
             },
             Qt::QueuedConnection);
     };
+    DiscordPresence::instance().setEnabled(L.cfg.discordRpc);
+    updatePresence(QString());
+    connect(&GameLog::instance(), &GameLog::runningChanged, this,
+            [this](const QString& inst, bool on) { updatePresence(on ? inst : QString()); });
     connect(&GameLog::instance(), &GameLog::stopRequested, this, [this](const QString& inst) {
         if (inst == runningName_) stopGame();
     });
@@ -560,6 +566,31 @@ void MainWindow::openSettings() {
     if (dlg.exec() == QDialog::Accepted && dlg.languageChanged()) retranslate();
 }
 
+void MainWindow::updatePresence(const QString& runningInstance) {
+    DiscordActivity a;
+    std::string repo = kUpdateRepo;
+    const std::string gh = "https://github.com/";
+    const std::string raw =
+        repo.rfind(gh, 0) == 0 ? "https://raw.githubusercontent.com/" + repo.substr(gh.size()) + "/master/resources/" : "";
+    if (!raw.empty()) a.largeImage = raw + "logo.png";
+    a.largeText = std::string("Slac Launcher v") + kAppVersion;
+    a.buttonLabel = "Slac Launcher";
+    a.buttonUrl = repo;
+    a.startTime = QDateTime::currentSecsSinceEpoch();
+    const Instance* inst = nullptr;
+    for (const auto& i : instances)
+        if (!runningInstance.isEmpty() && qs(i.name) == runningInstance) inst = &i;
+    if (inst) {
+        a.details = ss(T("Играет в Minecraft ") + qs(inst->mcVersion));
+        a.state = ss(loaderName(inst->loader) + QStringLiteral(" • ") + qs(inst->name));
+        if (!raw.empty()) a.smallImage = raw + "minecraft.png";
+        a.smallText = "Minecraft " + inst->mcVersion;
+    } else {
+        a.details = ss(T("В лаунчере"));
+    }
+    DiscordPresence::instance().setActivity(a);
+}
+
 void MainWindow::retranslate() {
     const int idx = currentIndex();
     const QString keep = idx >= 0 ? qs(instances[static_cast<size_t>(idx)].name) : QString();
@@ -567,6 +598,7 @@ void MainWindow::retranslate() {
 
     buildUi();
     reload(keep);
+    updatePresence(state_ == State::Running ? runningName_ : QString());
     refreshAccountChip();
     setState(state_, status);
 

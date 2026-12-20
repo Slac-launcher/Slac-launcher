@@ -623,3 +623,7 @@
 {"Светлая тема", "Light theme", "Світла тема"},
 {"Тёмная тема", "Dark theme", "Темна тема"},
 {"Загрузки", "Downloads", "Завантаження"},
+{"Играет в Minecraft ", "Playing Minecraft ", "Грає в Minecraft "},
+{"В лаунчере", "In the launcher", "У лаунчері"},
+{"Показывать в Discord, во что вы играете", "Show what you're playing in Discord", "Показувати в Discord, у що ви граєте"},
+{"Друзья в Discord увидят «В лаунчере» или версию Minecraft и сборку, в которую вы играете, и сколько времени идёт игра.", "Your Discord friends will see \"In the launcher\" or the Minecraft version and instance you're playing, and how long you've been playing.", "Друзі в Discord побачать «У лаунчері» або версію Minecraft і збірку, у яку ви граєте, і скільки часу триває гра."},

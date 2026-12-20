@@ -20,6 +20,7 @@ public:
     explicit MainWindow(Launcher& launcher, QWidget* parent = nullptr);
     void retranslate();
     void openImport(const QString& file);
+    void updatePresence(const QString& runningInstance);
 
 protected:
     void closeEvent(QCloseEvent* e) override;

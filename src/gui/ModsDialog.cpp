@@ -160,7 +160,16 @@ ModsDialog::ModsDialog(Launcher& launcher, const Instance& instance, ContentType
     dStats_->setWordWrap(true);
     headText->addWidget(dTitle_);
     headText->addWidget(dAuthor_);
-    headText->addWidget(dStats_);
+    auto* statsRow = new QHBoxLayout;
+    statsRow->setSpacing(5);
+    auto* dDlIcon = new QLabel;
+    dDlIcon->setPixmap(downloadsIcon(14, devicePixelRatioF()));
+    dDlIcon->setToolTip(T("Загрузки"));
+    dDownloads_ = makeLabel("", "small");
+    statsRow->addWidget(dDlIcon, 0, Qt::AlignTop);
+    statsRow->addWidget(dDownloads_, 0, Qt::AlignTop);
+    statsRow->addWidget(dStats_, 1, Qt::AlignTop);
+    headText->addLayout(statsRow);
     headText->addStretch();
     head->addLayout(headText, 1);
     d->addLayout(head);
@@ -477,11 +486,11 @@ void ModsDialog::renderDetails() {
                       QString("<span style=\"color:%1\">%2</span>")
                           .arg(sourceColor(p.source).name(), modSourceName(p.source)));
     QStringList stats;
-    stats << shortNumber(p.downloads) + T(" загрузок");
+    dDownloads_->setText(shortNumber(p.downloads));
     if (p.follows > 0)
         stats << shortNumber(p.follows) + (p.source == ModSource::CurseForge ? T(" лайков") : T(" подписчиков"));
     if (!p.updated.empty()) stats << T("обновлён ") + qs(p.updated);
-    dStats_->setText(stats.join("  •  "));
+    dStats_->setText(stats.isEmpty() ? QString() : QStringLiteral("•  ") + stats.join("  •  "));
     QStringList cats;
     for (auto& c : p.categories) cats << qs(c);
     dCats_->setText(cats.isEmpty() ? QString() : T("Категории: ") + cats.join(", "));

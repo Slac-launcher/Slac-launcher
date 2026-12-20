@@ -82,6 +82,7 @@ private:
     QLabel* dTitle_ = nullptr;
     QLabel* dAuthor_ = nullptr;
     QLabel* dStats_ = nullptr;
+    QLabel* dDownloads_ = nullptr;
     QLabel* dCats_ = nullptr;
     QLabel* dVersion_ = nullptr;
     QLabel* dLinks_ = nullptr;

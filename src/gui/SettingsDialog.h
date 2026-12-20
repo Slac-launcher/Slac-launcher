@@ -5,6 +5,7 @@
 class QLabel;
 class QLineEdit;
 class QSpinBox;
+class QCheckBox;
 
 class SettingsDialog : public QDialog {
     Q_OBJECT
@@ -19,6 +20,7 @@ private:
     QSpinBox* memory_ = nullptr;
     QLineEdit* clientId_ = nullptr;
     QLineEdit* cfKey_ = nullptr;
+    QCheckBox* discord_ = nullptr;
     QString lang_;
     QLabel* langLabel_ = nullptr;
     void pickLanguage();
