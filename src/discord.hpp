@@ -44,6 +44,8 @@ private:
     bool quit_ = false;
     bool enabled_ = true;
     bool dirty_ = false;
+    bool signal_ = false;
+    int64_t lastSend_ = 0;
     bool hasActivity_ = false;
     DiscordActivity activity_;
 

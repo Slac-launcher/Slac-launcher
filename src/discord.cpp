@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 
@@ -52,6 +53,7 @@ void DiscordPresence::setEnabled(bool on) {
         enabled_ = on;
         dirty_ = true;
         nextAttempt_ = 0;
+        signal_ = true;
     }
     cv_.notify_all();
 }
@@ -62,6 +64,7 @@ void DiscordPresence::setActivity(const DiscordActivity& a) {
         activity_ = a;
         hasActivity_ = true;
         dirty_ = true;
+        signal_ = true;
     }
     cv_.notify_all();
 }
@@ -71,11 +74,13 @@ void DiscordPresence::clear() {
         std::lock_guard<std::mutex> lk(m_);
         hasActivity_ = false;
         dirty_ = true;
+        signal_ = true;
     }
     cv_.notify_all();
 }
 
 void DiscordPresence::run() {
+    constexpr int64_t kMinInterval = 15000;
     std::unique_lock<std::mutex> lk(m_);
     while (!quit_) {
         const bool want = enabled_ && *kDiscordClientId;
@@ -85,22 +90,27 @@ void DiscordPresence::run() {
                 closePipe();
                 lk.lock();
             }
-            cv_.wait(lk, [this] { return quit_ || dirty_; });
-            dirty_ = false;
+            cv_.wait(lk, [this] { return quit_ || signal_; });
+            signal_ = false;
             continue;
         }
         if (!pipe_ && nowMs() >= nextAttempt_) {
             lk.unlock();
             const bool ok = connectPipe();
             lk.lock();
-            if (ok) dirty_ = true;
-            else nextAttempt_ = nowMs() + 15000;
+            if (ok) {
+                dirty_ = true;
+                lastSend_ = 0;
+            } else {
+                nextAttempt_ = nowMs() + 15000;
+            }
         }
-        if (pipe_ && dirty_) {
+        if (pipe_ && dirty_ && nowMs() >= lastSend_ + kMinInterval) {
             dirty_ = false;
             lk.unlock();
             const bool ok = sendActivity();
             lk.lock();
+            lastSend_ = nowMs();
             if (!ok) {
                 lk.unlock();
                 closePipe();
@@ -114,7 +124,13 @@ void DiscordPresence::run() {
             drain();
             lk.lock();
         }
-        cv_.wait_for(lk, std::chrono::seconds(pipe_ ? 5 : 15), [this] { return quit_ || dirty_; });
+        const int64_t now = nowMs();
+        int64_t wake = now + 5000;
+        if (!pipe_) wake = nextAttempt_;
+        else if (dirty_) wake = std::min(wake, lastSend_ + kMinInterval);
+        wake = std::max(wake, now + 50);
+        cv_.wait_for(lk, std::chrono::milliseconds(wake - now), [this] { return quit_ || signal_; });
+        signal_ = false;
     }
 }
 
